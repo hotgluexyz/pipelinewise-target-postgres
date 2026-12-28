@@ -13,6 +13,7 @@ def get_db_config():
     # --------------------------------------------------------------------------
     # Postgres instance
     config['host'] = os.environ.get('TARGET_POSTGRES_HOST')
+    config['ssl'] = False  # Local Docker PostgreSQL does not provide TLS.
     config['port'] = os.environ.get('TARGET_POSTGRES_PORT')
     config['user'] = os.environ.get('TARGET_POSTGRES_USER')
     config['password'] = os.environ.get('TARGET_POSTGRES_PASSWORD')
