@@ -297,11 +297,13 @@ class DbSync:
     def open_connection(self):
         config = self.connection_config
         params = {key: config[key] for key in ('host', 'dbname', 'user', 'password', 'port')}
+        verify_ssl = config.get('verify_ssl')
+        ssl_enabled = config.get('ssl')
         params['sslmode'] = 'require'
-        if config.get('verify_ssl') in (True, 'true'):
+        if verify_ssl is True or (isinstance(verify_ssl, str) and verify_ssl.lower() == 'true'):
             params['sslmode'] = 'verify-full'
             params['sslrootcert'] = os.getenv('PGSSLROOTCERT') or ssl.get_default_verify_paths().cafile
-        elif config.get('ssl') is False or config.get('ssl') == 'false':
+        elif ssl_enabled is False or (isinstance(ssl_enabled, str) and ssl_enabled.lower() == 'false'):
             params['sslmode'] = 'prefer'
 
         conn = psycopg2.connect(**params, connect_timeout=120)

@@ -21,7 +21,11 @@ class TestUnit(unittest.TestCase):
             ({'ssl': 'true', 'verify_ssl': 'false'}, 'require'),
             ({'ssl': False}, 'prefer'),
             ({'ssl': 'false'}, 'prefer'),
+            ({'ssl': 'FALSE'}, 'prefer'),
+            ({'ssl': 'FaLsE', 'verify_ssl': 'False'}, 'prefer'),
             ({'verify_ssl': True}, 'verify-full'),
+            ({'verify_ssl': 'TRUE'}, 'verify-full'),
+            ({'ssl': 'FALSE', 'verify_ssl': 'TrUe'}, 'verify-full'),
             ({'ssl': False, 'verify_ssl': 'true'}, 'verify-full'),
         ]:
             with self.subTest(settings=settings), patch('psycopg2.connect') as connect:
