@@ -1,4 +1,6 @@
 import json
+import os
+import ssl
 import sys
 import psycopg2
 import psycopg2.extras
@@ -293,18 +295,16 @@ class DbSync:
                                                  max_level=self.data_flattening_max_level)
 
     def open_connection(self):
-        conn_string = "host='{}' dbname='{}' user='{}' password='{}' port='{}' connect_timeout='120'".format(
-            self.connection_config['host'],
-            self.connection_config['dbname'],
-            self.connection_config['user'],
-            self.connection_config['password'],
-            self.connection_config['port']
-        )
+        config = self.connection_config
+        params = {key: config[key] for key in ('host', 'dbname', 'user', 'password', 'port')}
+        params['sslmode'] = 'require'
+        if config.get('verify_ssl') in (True, 'true'):
+            params['sslmode'] = 'verify-full'
+            params['sslrootcert'] = os.getenv('PGSSLROOTCERT') or ssl.get_default_verify_paths().cafile
+        elif config.get('ssl') is False or config.get('ssl') == 'false':
+            params['sslmode'] = 'prefer'
 
-        if 'ssl' in self.connection_config and self.connection_config['ssl'] in [True, 'true']:
-            conn_string += " sslmode='require'"
-
-        conn = psycopg2.connect(conn_string)
+        conn = psycopg2.connect(**params, connect_timeout=120)
         
         # set statement timeout to 20 minutes (after connection is established)
         # This avoids issues with pooled connections that don't support startup parameters

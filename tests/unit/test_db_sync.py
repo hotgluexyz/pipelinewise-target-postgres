@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import target_postgres
 
@@ -10,6 +11,24 @@ class TestUnit(unittest.TestCase):
     @classmethod
     def setUp(self):
         self.config = {}
+
+    def test_ssl_modes(self):
+        config = dict(host='localhost', port=5432, dbname='test', user='test',
+                      password="a'b", default_target_schema='public')
+        for settings, mode in [
+            ({}, 'require'),
+            ({'verify_ssl': False}, 'require'),
+            ({'ssl': 'true', 'verify_ssl': 'false'}, 'require'),
+            ({'ssl': False}, 'prefer'),
+            ({'ssl': 'false'}, 'prefer'),
+            ({'verify_ssl': True}, 'verify-full'),
+            ({'ssl': False, 'verify_ssl': 'true'}, 'verify-full'),
+        ]:
+            with self.subTest(settings=settings), patch('psycopg2.connect') as connect:
+                target_postgres.db_sync.DbSync({**config, **settings}).open_connection()
+                self.assertEqual(connect.call_args.kwargs['connect_timeout'], 120)
+                self.assertEqual(connect.call_args.kwargs['sslmode'], mode)
+                self.assertEqual('sslrootcert' in connect.call_args.kwargs, mode == 'verify-full')
 
     def test_config_validation(self):
         """Test configuration validator"""
