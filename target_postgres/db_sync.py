@@ -305,7 +305,11 @@ class DbSync:
             params['sslmode'] = 'prefer'
 
         conn = psycopg2.connect(**params, connect_timeout=120)
-        
+        self.logger.info(
+            'PostgreSQL connection established: sslmode=%s, ssl_active=%s',
+            conn.info.dsn_parameters.get('sslmode'), conn.info.ssl_in_use,
+        )
+
         # set statement timeout to 20 minutes (after connection is established)
         # This avoids issues with pooled connections that don't support startup parameters
         with conn.cursor() as cur:
